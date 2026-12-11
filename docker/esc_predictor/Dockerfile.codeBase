@@ -3,3 +3,4 @@ WORKDIR /codeBase
 COPY docker/esc_predictor/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY code/esc_predictor/ /codeBase/
+COPY docker/esc_predictor/README_codeBase.md /codeBase/README.md

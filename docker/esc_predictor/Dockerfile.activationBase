@@ -1,3 +1,4 @@
-﻿FROM alpine:3.19
+﻿FROM busybox:latest
 RUN mkdir -p /activationBase
 COPY data/processed/activation_data.csv /activationBase/
+COPY docker/esc_predictor/README_activationBase.md /activationBase/README.md

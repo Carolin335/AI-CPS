@@ -1,5 +1,6 @@
-﻿FROM alpine:3.19
-RUN mkdir -p /learningBase
+﻿FROM busybox:latest
+RUN mkdir -p /learningBase/train /learningBase/validation
 COPY data/processed/joint_data_collection.csv /learningBase/
-COPY data/processed/training_data.csv /learningBase/
-COPY data/processed/test_data.csv /learningBase/
+COPY data/processed/training_data.csv /learningBase/train/
+COPY data/processed/test_data.csv /learningBase/validation/
+COPY docker/esc_predictor/README_learningBase.md /learningBase/README.md

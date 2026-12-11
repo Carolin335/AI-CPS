@@ -1,4 +1,5 @@
-﻿FROM alpine:3.19
+﻿FROM busybox:latest
 RUN mkdir -p /knowledgeBase
 COPY data/knowledgeBase/currentAiSolution.pkl /knowledgeBase/
 COPY data/knowledgeBase/currentOlsSolution.xml /knowledgeBase/
+COPY docker/esc_predictor/README_knowledgeBase.md /knowledgeBase/README.md
