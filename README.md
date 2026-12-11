@@ -1,5 +1,19 @@
 # Welcome to the Platform for AI-based Cyber-Physical Systems
 
+
+# AI-CPS Project: Eurovision Song Contest Predictor
+
+**Authors / Ownership:** Carolin Klein, Bene Günther
+
+**Course Reference:**
+This repository is part of the course **'M. Grum: Advanced AI-based Application Systems'** at the University of Potsdam (Junior Chair for Business Information Science, esp. AI-based Application Systems).
+
+**Project Overview:**
+This fork extends the AI-CPS framework to predict Eurovision Song Contest (ESC) final placements based on scraped historical contest data and song characteristics (1956–2023). The data was scraped using the Eurovision Dataset scraper (`Spijkervet/eurovision-dataset`) and processed into disjoint training, validation, and activation datasets to train and compare Artificial Neural Network (ANN) and Ordinary Least Squares (OLS) models deployed via Docker.
+
+---
+
+
 The AI-CPS is an end-to-end open source platform for cyber-physical systems considering a knowledge base with the aid of artificial neuronal networks (ANN). 
 It has a comprehensive, flexible ecosystem of tools, libraries, and community resources that lets researchers push the state-of-the-art in ANN and developers easily build and deploy ANN-powered applications. 
 Its particular focus lays on the efficient application of knowledge of ANN.
