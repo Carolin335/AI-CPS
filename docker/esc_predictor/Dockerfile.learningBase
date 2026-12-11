@@ -1,0 +1,5 @@
+﻿FROM alpine:3.19
+RUN mkdir -p /learningBase
+COPY data/processed/joint_data_collection.csv /learningBase/
+COPY data/processed/training_data.csv /learningBase/
+COPY data/processed/test_data.csv /learningBase/

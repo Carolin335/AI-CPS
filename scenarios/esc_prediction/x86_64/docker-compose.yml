@@ -1,0 +1,50 @@
+﻿version: "3.8"
+
+services:
+  learning_base:
+    build:
+      context: ../../..
+      dockerfile: docker/esc_predictor/Dockerfile.learningBase
+    image: carolin335/learningbase_esc:latest
+    volumes:
+      - ai_system:/tmp
+    command: sh -c "rm -rf /tmp/learningBase && cp -r /learningBase /tmp/"
+
+  knowledge_base:
+    build:
+      context: ../../..
+      dockerfile: docker/esc_predictor/Dockerfile.knowledgeBase
+    image: carolin335/knowledgebase_esc:latest
+    volumes:
+      - ai_system:/tmp
+    command: sh -c "rm -rf /tmp/knowledgeBase && cp -r /knowledgeBase /tmp/"
+
+  activation_base:
+    build:
+      context: ../../..
+      dockerfile: docker/esc_predictor/Dockerfile.activationBase
+    image: carolin335/activationbase_esc:latest
+    volumes:
+      - ai_system:/tmp
+    command: sh -c "rm -rf /tmp/activationBase && cp -r /activationBase /tmp/"
+
+  code_base:
+    build:
+      context: ../../..
+      dockerfile: docker/esc_predictor/Dockerfile.codeBase
+    image: carolin335/codebase_esc:latest
+    volumes:
+      - ai_system:/tmp
+    depends_on:
+      - learning_base
+      - knowledge_base
+      - activation_base
+    command: >
+      sh -c "rm -rf /tmp/codeBase && cp -r /codeBase /tmp/ &&
+             python /tmp/codeBase/create_solutions.py &&
+             python /tmp/codeBase/evaluate_solutions.py &&
+             python /tmp/codeBase/apply_solutions.py"
+
+volumes:
+  ai_system:
+    external: true

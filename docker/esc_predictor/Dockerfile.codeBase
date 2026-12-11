@@ -1,0 +1,5 @@
+﻿FROM python:3.11-slim
+WORKDIR /codeBase
+COPY docker/esc_predictor/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY code/esc_predictor/ /codeBase/

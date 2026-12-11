@@ -1,0 +1,4 @@
+﻿FROM alpine:3.19
+RUN mkdir -p /knowledgeBase
+COPY data/knowledgeBase/currentAiSolution.pkl /knowledgeBase/
+COPY data/knowledgeBase/currentOlsSolution.xml /knowledgeBase/
