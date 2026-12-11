@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<OlsSolution model="ESC_Placement_OLS">
+  <Metrics r_squared="0.136254" adj_r_squared="0.133872" aic="14.2778" />
+  <Parameters>
+    <Parameter name="const" coefficient="0.31036672" p_value="0.00000000" />
+    <Parameter name="year" coefficient="0.37534853" p_value="0.00000000" />
+    <Parameter name="running_final" coefficient="-0.10316591" p_value="0.00068675" />
+    <Parameter name="lyrics_length" coefficient="-0.15010241" p_value="0.00040115" />
+  </Parameters>
+</OlsSolution>
