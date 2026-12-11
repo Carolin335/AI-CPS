@@ -5,7 +5,7 @@ services:
     build:
       context: ../../..
       dockerfile: docker/esc_predictor/Dockerfile.knowledgeBase
-    image: carolin335/knowledgebase_esc_prediction:latest
+    image: carolinkln/knowledgebase_esc_prediction:latest
     volumes:
       - ai_system:/tmp
     command: sh -c "rm -rf /tmp/knowledgeBase && cp -r /knowledgeBase /tmp/"
@@ -14,7 +14,7 @@ services:
     build:
       context: ../../..
       dockerfile: docker/esc_predictor/Dockerfile.activationBase
-    image: carolin335/activationbase_esc_prediction:latest
+    image: carolinkln/activationbase_esc_prediction:latest
     volumes:
       - ai_system:/tmp
     command: sh -c "rm -rf /tmp/activationBase && cp -r /activationBase /tmp/"
@@ -23,7 +23,7 @@ services:
     build:
       context: ../../..
       dockerfile: docker/esc_predictor/Dockerfile.codeBase
-    image: carolin335/codebase_esc_prediction:latest
+    image: carolinkln/codebase_esc_prediction:latest
     volumes:
       - ai_system:/tmp
     depends_on:
