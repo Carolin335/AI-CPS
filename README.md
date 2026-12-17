@@ -3,13 +3,61 @@
 
 # AI-CPS Project: Eurovision Song Contest Predictor
 
-**Authors / Ownership:** Carolin Klein, Bene Günther
+**Authors / Ownership:** Carolin Klein, Benedict Günter
 
 **Course Reference:**
 This repository is part of the course **'M. Grum: Advanced AI-based Application Systems'** at the University of Potsdam (Junior Chair for Business Information Science, esp. AI-based Application Systems).
 
 **Project Overview:**
-This fork extends the AI-CPS framework to predict Eurovision Song Contest (ESC) final placements based on scraped historical contest data and song characteristics (1956–2023). The data was scraped using the Eurovision Dataset scraper (`Spijkervet/eurovision-dataset`) and processed into disjoint training, validation, and activation datasets to train and compare Artificial Neural Network (ANN) and Ordinary Least Squares (OLS) models deployed via Docker.
+This fork extends the AI-CPS framework to predict the final placement of Eurovision Song Contest (ESC) entries (1957–2023). The data (contestants, votes, bookmaker odds) is scraped from the public release of the Eurovision Song Contest Dataset ([Spijkervet/eurovision-dataset](https://github.com/Spijkervet/eurovision-dataset)), which is itself collected from [EurovisionWorld](https://eurovisionworld.com). It is processed into disjoint training, test and activation datasets to train and compare an Artificial Neural Network (ANN, TensorFlow/Keras) with an Ordinary Least Squares (OLS, statsmodels) model, both deployed via Docker.
+
+**Prediction task:** relative final placement `target_rel_place = (place - 1) / (finalists - 1)` (0 = winner, 1 = last place), so contests with different numbers of finalists are comparable. All inputs are known before the final:
+
+| Feature | Meaning |
+|---|---|
+| `year` | Contest year |
+| `running_rel` | Running order in the final (0 = first, 1 = last) |
+| `hist_place_5` | Country's mean relative result in its last 5 participations (non-qualification = 1) |
+| `friendship` | Average share of points this year's voting countries gave the country in the previous 10 finals (voting blocs, diaspora) |
+| `lyrics_english` | Song mainly in English (1/0) |
+| `auto_qualified` | Skipped the semi-final as Big 5 or host (1/0) |
+| `odds_rank_rel`, `has_odds` | Bookmaker rank among the finalists (0 = favourite); odds only available from 2015 |
+
+**Results on the test data (275 entries):**
+
+| Model | R² | Mean deviation |
+|---|---|---|
+| ANN (8-16-8-1, ReLU, L2) | 0.210 | 4.56 places |
+| OLS | 0.199 | 4.69 places |
+| Naive (always predict the middle) | 0.00 | 5.45 places |
+
+For entries with bookmaker odds (2015–2023) the ANN reaches R² 0.62 (3.6 places mean deviation), without odds R² 0.12.
+
+**Rebuild the project (from the repository root):**
+
+| Step | Command | Output |
+|---|---|---|
+| 1. Scrape data | `python scripts/scrape_data.py` | `data/raw/contestants.csv`, `votes.csv`, `betting_offices.csv` |
+| 2. Features, outliers, normalization, split | `python scripts/prepare_data.py` | `data/processed/joint_data_collection.csv`, `training_data.csv`, `test_data.csv`, `activation_data.csv`, `scaling_parameters.json` |
+| 3. Train ANN and OLS | `python code/esc_predictor/create_solutions.py` | `data/knowledgeBase/currentAiSolution.keras`, `currentOlsSolution.xml`, training curves and `TrainingLog.json` in `data/processed/` |
+| 4. Evaluate on test data | `python code/esc_predictor/evaluate_solutions.py` | `EvaluationMetrics.json`, scatter and diagnostic plots in `data/processed/` |
+| 5. Apply to activation data | `python code/esc_predictor/apply_solutions.py none both` | `data/processed/prediction_results.csv` |
+| Live demo (optional) | `python code/esc_predictor/predict_esc.py` | interactive prediction for any country and year |
+
+**Docker scenarios** (require `docker volume create ai_system` once):
+- ANN application: `scenarios/apply_annSolution_esc/x86_64/docker-compose.yml`
+- OLS application: `scenarios/apply_olsSolution_esc/x86_64/docker-compose.yml`
+- Full pipeline incl. training: `scenarios/esc_prediction/x86_64/docker-compose.yml`
+
+**Docker Hub images:**
+```
+docker pull carolinkln/learningbase_esc_prediction
+docker pull carolinkln/activationbase_esc_prediction
+docker pull carolinkln/knowledgebase_esc_prediction
+docker pull carolinkln/codebase_esc_prediction
+```
+
+**License:** AGPL-3.0
 
 ---
 

@@ -1,6 +1,5 @@
-﻿# knowledgeBase_esc_prediction
-- **Owners:** Carolin Klein & Benedict Günther
+# knowledgeBase_esc_prediction
+- **Owners:** Carolin Klein, Benedict Günter
 - **Course Context:** Created as part of the course 'M. Grum: Advanced AI-based Application Systems' by the Junior Chair for Business Information Science, esp. AI-based Application Systems at University of Potsdam.
-- **Model Characterization:** Contains the trained Feedforward Artificial Neural Network (currentAiSolution.pkl) and Ordinary Least Squares regression model (currentOlsSolution.xml) for predicting ESC final placements.
+- **Model Characterization:** Contains the trained feedforward Artificial Neural Network built with TensorFlow/Keras (currentAiSolution.keras; 8 inputs, hidden layers with 16 and 8 ReLU neurons and L2 weight penalty, 1 linear output, Adam optimizer, MSE loss, 150 epochs) and the Ordinary Least Squares regression model built with statsmodels (currentOlsSolution.xml). Both predict the relative ESC final placement (0 = winner, 1 = last) from year, running order, country history, voting friendship, English lyrics, auto-qualification and bookmaker rank. Test performance: ANN R² 0.210 (mean deviation 4.6 places), OLS R² 0.199 (4.7 places).
 - **License:** Committed to the GNU Affero General Public License v3.0 (AGPL-3.0).
-

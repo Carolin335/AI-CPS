@@ -1,7 +1,5 @@
-﻿# learningBase_esc_prediction
-- **Owners:** Carolin Klein & Benedict Günther
+# learningBase_esc_prediction
+- **Owners:** Carolin Klein, Benedict Günter
 - **Course Context:** Created as part of the course 'M. Grum: Advanced AI-based Application Systems' by the Junior Chair for Business Information Science, esp. AI-based Application Systems at University of Potsdam.
-- **Data Origin:** Scraped/derived from the public Eurovision Song Contest dataset (contestants.csv), cleaned (IQR outlier removal) and normalized to [0, 1].
+- **Data Origin:** Scraped from the public Eurovision Song Contest Dataset release (https://github.com/Spijkervet/eurovision-dataset: contestants.csv, votes.csv, betting_offices.csv; 1957-2023), originally collected from EurovisionWorld (https://eurovisionworld.com). One row per final entry with 8 features (year, running order, country history, voting friendship, English lyrics, auto-qualification and bookmaker rank) and the relative final placement as target. Cleaned (algorithmic IQR outlier removal on continuous features), min-max normalized to [0, 1] and split 80/20 into training_data.csv (/tmp/learningBase/train/) and test_data.csv (/tmp/learningBase/validation/).
 - **License:** Committed to the GNU Affero General Public License v3.0 (AGPL-3.0).
-
-
