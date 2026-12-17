@@ -1,11 +1,11 @@
-﻿version: "3.8"
+version: "3.8"
 
 services:
   learning_base:
     build:
       context: ../../..
       dockerfile: docker/esc_predictor/Dockerfile.learningBase
-    image: carolin335/learningbase_esc:latest
+    image: carolinkln/learningbase_esc_prediction:latest
     volumes:
       - ai_system:/tmp
     command: sh -c "rm -rf /tmp/learningBase && cp -r /learningBase /tmp/"
@@ -14,7 +14,7 @@ services:
     build:
       context: ../../..
       dockerfile: docker/esc_predictor/Dockerfile.knowledgeBase
-    image: carolin335/knowledgebase_esc:latest
+    image: carolinkln/knowledgebase_esc_prediction:latest
     volumes:
       - ai_system:/tmp
     command: sh -c "rm -rf /tmp/knowledgeBase && cp -r /knowledgeBase /tmp/"
@@ -23,7 +23,7 @@ services:
     build:
       context: ../../..
       dockerfile: docker/esc_predictor/Dockerfile.activationBase
-    image: carolin335/activationbase_esc:latest
+    image: carolinkln/activationbase_esc_prediction:latest
     volumes:
       - ai_system:/tmp
     command: sh -c "rm -rf /tmp/activationBase && cp -r /activationBase /tmp/"
@@ -32,7 +32,7 @@ services:
     build:
       context: ../../..
       dockerfile: docker/esc_predictor/Dockerfile.codeBase
-    image: carolin335/codebase_esc:latest
+    image: carolinkln/codebase_esc_prediction:latest
     volumes:
       - ai_system:/tmp
     depends_on:
