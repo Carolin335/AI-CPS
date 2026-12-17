@@ -1,6 +1,6 @@
-﻿numpy
+numpy
 pandas
 scikit-learn
 statsmodels
 matplotlib
-joblib
+tensorflow-cpu

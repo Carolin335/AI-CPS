@@ -1,0 +1,24 @@
+{
+  "library": "TensorFlow 2.22.0",
+  "features": [
+    "year",
+    "running_rel",
+    "hist_place_5",
+    "friendship",
+    "lyrics_english",
+    "auto_qualified",
+    "odds_rank_rel",
+    "has_odds"
+  ],
+  "target": "target_rel_place",
+  "architecture": "8-16-8-1, ReLU hidden layers with L2 (0.001), linear output",
+  "optimizer": "Adam (learning rate 0.003)",
+  "batch_size": 32,
+  "training_iterations_epochs": 150,
+  "final_training_loss_mse": 0.072172,
+  "final_training_mae": 0.223823,
+  "final_test_loss_mse": 0.06933,
+  "final_test_mae": 0.218413,
+  "n_training_samples": 1097,
+  "n_test_samples": 275
+}

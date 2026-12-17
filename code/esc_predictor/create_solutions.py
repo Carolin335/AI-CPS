@@ -1,30 +1,46 @@
 """
-Creates and trains both an Artificial Neural Network (ANN / MLPRegressor) and an
-Ordinary Least Squares (OLS) regression model for predicting Eurovision Song Contest (ESC)
-final placements.
+Creates and trains both an Artificial Neural Network (ANN, TensorFlow/Keras) and an
+Ordinary Least Squares (OLS) regression model (statsmodels) for predicting the relative
+Eurovision Song Contest (ESC) final placement (0 = winner, 1 = last place).
 Compatible with both local execution and the AI-CPS Docker volume (/tmp/[sender]/...).
+Usage: python create_solutions.py [sender]
 """
 
+import json
 import os
 import sys
 import xml.etree.ElementTree as ET
-import joblib
+
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")  # TensorFlow-Infomeldungen ausblenden
+
+import matplotlib
+
+matplotlib.use("Agg")  # ohne Bildschirm (Docker) plotten
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
-from sklearn.metrics import mean_absolute_error, mean_squared_error
-from sklearn.neural_network import MLPRegressor
+import tensorflow as tf
 
-# Hyperparameter
-LR = 0.005
-EPOCHS = 300
-FEATURES = ["year", "running_final", "lyrics_length"]
-TARGET = "place_final"
+# Hyperparameter (per 5-facher Kreuzvalidierung auf den Trainingsdaten gewählt)
+LR = 0.003
+EPOCHS = 150
+BATCH_SIZE = 32
+HIDDEN_LAYERS = (16, 8)
+L2_PENALTY = 1e-3  # Gewichtsstrafe gegen Überanpassung
+SEED = 42
+
+TARGET = "target_rel_place"
+META = ["contest_year", "country", "n_finalists", "place_final"]  # nur Beschreibung
+
+
+def feature_columns(df: pd.DataFrame) -> list[str]:
+    """Alle Spalten außer Zielgröße und Beschreibungsspalten sind Modell-Eingaben."""
+    return [c for c in df.columns if c not in META + [TARGET]]
 
 
 def resolve_paths(sender: str | None):
-    """Ermittelt die Basispfade für Docker (/tmp/...) oder lokale Ausführung."""
+    """Ermittelt Trainings-, Test- und Modellordner für Docker (/tmp/...) oder lokal."""
     if sender:
         base = f"/tmp/{sender}"
     elif os.path.exists("/tmp/learningBase"):
@@ -35,26 +51,46 @@ def resolve_paths(sender: str | None):
     if base:
         learning_dir = os.path.join(base, "learningBase")
         knowledge_dir = os.path.join(base, "knowledgeBase")
+        # Struktur des learningBase-Images: train/ und validation/
+        train_dir = os.path.join(learning_dir, "train")
+        test_dir = os.path.join(learning_dir, "validation")
+        if not os.path.exists(train_dir):
+            train_dir = test_dir = learning_dir
     else:
-        learning_dir = os.path.join("data", "processed")
+        learning_dir = train_dir = test_dir = os.path.join("data", "processed")
         knowledge_dir = os.path.join("data", "knowledgeBase")
 
     os.makedirs(learning_dir, exist_ok=True)
     os.makedirs(knowledge_dir, exist_ok=True)
-    return learning_dir, knowledge_dir
+    return learning_dir, train_dir, test_dir, knowledge_dir
 
 
-def plot_training_performance(loss_curve, val_losses, learning_dir: str):
-    """Speichert Training- & Validation-Loss-Verlauf als PNG und PDF in learningBase."""
-    epochs_range = range(1, len(loss_curve) + 1)
+def build_ann(n_inputs: int) -> tf.keras.Model:
+    """Verdrahtet das Feedforward-Netz: Eingaben -> 16 ReLU -> 8 ReLU -> 1 linear."""
+    reg = tf.keras.regularizers.l2(L2_PENALTY)
+    model = tf.keras.Sequential([tf.keras.Input(shape=(n_inputs,))])
+    for units in HIDDEN_LAYERS:
+        model.add(tf.keras.layers.Dense(units, activation="relu", kernel_regularizer=reg))
+    model.add(tf.keras.layers.Dense(1, activation="linear"))
+    model.compile(
+        optimizer=tf.keras.optimizers.Adam(learning_rate=LR),
+        loss="mse",
+        metrics=["mse", "mae"],  # "mse" ohne L2-Strafterm, für die Lernkurven
+    )
+    return model
+
+
+def plot_training_performance(train_mse, test_mse, learning_dir: str):
+    """Speichert Trainings- & Test-Kurven (MSE je Epoche) als PNG und PDF in learningBase."""
+    epochs_range = range(1, len(train_mse) + 1)
 
     plt.figure(figsize=(10, 5))
-    plt.plot(epochs_range, loss_curve, label="Training Loss (MSE)")
-    plt.plot(epochs_range, val_losses, label="Validation Loss (MSE)")
+    plt.plot(epochs_range, train_mse, label="Training MSE")
+    plt.plot(epochs_range, test_mse, label="Test MSE")
     plt.xlabel("Epochs")
     plt.ylabel("Mean Squared Error (MSE)")
     plt.legend(loc="upper right")
-    plt.title("ANN Training & Validation Loss (MSE)")
+    plt.title("ANN Training & Testing Curves (relative ESC placement)")
     plt.grid(True, alpha=0.3)
 
     plt.tight_layout()
@@ -65,7 +101,7 @@ def plot_training_performance(loss_curve, val_losses, learning_dir: str):
 
 def save_ols_as_xml(ols_results, feature_names: list[str], filepath: str):
     """Speichert die OLS-Koeffizienten im XML-Format in der knowledgeBase."""
-    root = ET.Element("OlsSolution", model="ESC_Placement_OLS")
+    root = ET.Element("OlsSolution", model="ESC_Placement_OLS", target=TARGET)
     summary_elem = ET.SubElement(root, "Metrics")
     summary_elem.set("r_squared", f"{ols_results.rsquared:.6f}")
     summary_elem.set("adj_r_squared", f"{ols_results.rsquared_adj:.6f}")
@@ -85,56 +121,78 @@ def save_ols_as_xml(ols_results, feature_names: list[str], filepath: str):
 
 
 def create_solutions(sender: str | None = None):
-    learning_dir, knowledge_dir = resolve_paths(sender)
+    learning_dir, train_dir, test_dir, knowledge_dir = resolve_paths(sender)
 
     # 1. Trainings- und Testdaten laden
-    train_df = pd.read_csv(os.path.join(learning_dir, "training_data.csv"))
-    test_df = pd.read_csv(os.path.join(learning_dir, "test_data.csv"))
+    train_df = pd.read_csv(os.path.join(train_dir, "training_data.csv"))
+    test_df = pd.read_csv(os.path.join(test_dir, "test_data.csv"))
+    features = feature_columns(train_df)
+    print(f"Merkmale ({len(features)}): {features}")
 
-    X_train = train_df[FEATURES].values
-    y_train = train_df[TARGET].values
-    X_val = test_df[FEATURES].values
-    y_val = test_df[TARGET].values
+    X_train = train_df[features].values.astype("float32")
+    y_train = train_df[TARGET].values.astype("float32")
+    X_test = test_df[features].values.astype("float32")
+    y_test = test_df[TARGET].values.astype("float32")
 
-    # 2. ANN (Multi-Layer Perceptron) erstellen & epochenweise trainieren
-    ann_model = MLPRegressor(
-        hidden_layer_sizes=(32, 16),
-        activation="relu",
-        solver="adam",
-        learning_rate_init=LR,
-        max_iter=1,
-        warm_start=True,
-        random_state=42,
+    # 2. ANN (Feedforward-Netz) mit TensorFlow/Keras verdrahten & trainieren
+    tf.keras.utils.set_random_seed(SEED)  # reproduzierbare Gewichte
+    ann_model = build_ann(len(features))
+    ann_model.summary()
+
+    history = ann_model.fit(
+        X_train,
+        y_train,
+        validation_data=(X_test, y_test),  # nur Kurven-Monitoring, kein Early Stopping
+        epochs=EPOCHS,
+        batch_size=BATCH_SIZE,
+        verbose=0,
+    )
+    plot_training_performance(history.history["mse"], history.history["val_mse"], learning_dir)
+
+    _, final_train_mse, final_train_mae = ann_model.evaluate(X_train, y_train, verbose=0)
+    _, final_test_mse, final_test_mae = ann_model.evaluate(X_test, y_test, verbose=0)
+    print(
+        f"ANN Training abgeschlossen ({EPOCHS} Epochen) | "
+        f"Test-MSE: {final_test_mse:.5f} | Test-MAE: {final_test_mae:.5f}"
     )
 
-    train_losses = []
-    val_losses = []
-    for _ in range(EPOCHS):
-        ann_model.fit(X_train, y_train)
-        train_losses.append(mean_squared_error(y_train, ann_model.predict(X_train)))
-        val_losses.append(mean_squared_error(y_val, ann_model.predict(X_val)))
+    # Trainingskennzahlen für den Bericht in learningBase ablegen (Subgoal 4)
+    training_log = {
+        "library": f"TensorFlow {tf.__version__}",
+        "features": features,
+        "target": TARGET,
+        "architecture": f"{len(features)}-{'-'.join(map(str, HIDDEN_LAYERS))}-1, "
+        f"ReLU hidden layers with L2 ({L2_PENALTY}), linear output",
+        "optimizer": f"Adam (learning rate {LR})",
+        "batch_size": BATCH_SIZE,
+        "training_iterations_epochs": EPOCHS,
+        "final_training_loss_mse": round(final_train_mse, 6),
+        "final_training_mae": round(final_train_mae, 6),
+        "final_test_loss_mse": round(final_test_mse, 6),
+        "final_test_mae": round(final_test_mae, 6),
+        "n_training_samples": int(len(X_train)),
+        "n_test_samples": int(len(X_test)),
+    }
+    log_path = os.path.join(learning_dir, "TrainingLog.json")
+    with open(log_path, "w", encoding="utf-8") as f:
+        json.dump(training_log, f, indent=2)
+    print(f"Trainingskennzahlen gespeichert unter: {log_path}")
 
-    plot_training_performance(train_losses, val_losses, learning_dir)
-
-    ann_mae = mean_absolute_error(y_val, ann_model.predict(X_val))
-    print(f"ANN Training abgeschlossen ({EPOCHS} Epochen) | Val-MSE: {val_losses[-1]:.5f} | Val-MAE: {ann_mae:.5f}")
-
-    ann_path = os.path.join(knowledge_dir, "currentAiSolution.pkl")
-    joblib.dump(ann_model, ann_path)
+    ann_path = os.path.join(knowledge_dir, "currentAiSolution.keras")
+    ann_model.save(ann_path)
     print(f"ANN gespeichert unter: {ann_path}")
 
     # 3. OLS-Modell trainieren & als XML speichern
-    X_train_ols = sm.add_constant(train_df[FEATURES])
+    X_train_ols = sm.add_constant(train_df[features])
     ols_model = sm.OLS(train_df[TARGET], X_train_ols).fit()
     print("\n--- OLS Regression Summary ---")
     print(ols_model.summary())
 
     ols_path = os.path.join(knowledge_dir, "currentOlsSolution.xml")
-    save_ols_as_xml(ols_model, FEATURES, ols_path)
+    save_ols_as_xml(ols_model, features, ols_path)
     print(f"OLS-Lösung gespeichert unter: {ols_path}")
 
 
 if __name__ == "__main__":
     sender_arg = sys.argv[1] if len(sys.argv) > 1 else None
     create_solutions(sender_arg)
-    

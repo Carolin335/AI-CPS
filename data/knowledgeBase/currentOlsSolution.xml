@@ -1,10 +1,15 @@
 <?xml version='1.0' encoding='utf-8'?>
-<OlsSolution model="ESC_Placement_OLS">
-  <Metrics r_squared="0.136254" adj_r_squared="0.133872" aic="14.2778" />
+<OlsSolution model="ESC_Placement_OLS" target="target_rel_place">
+  <Metrics r_squared="0.174381" adj_r_squared="0.168311" aic="286.4176" />
   <Parameters>
-    <Parameter name="const" coefficient="0.31036672" p_value="0.00000000" />
-    <Parameter name="year" coefficient="0.37534853" p_value="0.00000000" />
-    <Parameter name="running_final" coefficient="-0.10316591" p_value="0.00068675" />
-    <Parameter name="lyrics_length" coefficient="-0.15010241" p_value="0.00040115" />
+    <Parameter name="const" coefficient="0.15316630" p_value="0.03755036" />
+    <Parameter name="year" coefficient="0.04520163" p_value="0.27351315" />
+    <Parameter name="running_rel" coefficient="-0.09757086" p_value="0.00037287" />
+    <Parameter name="hist_place_5" coefficient="0.19833316" p_value="0.00321475" />
+    <Parameter name="friendship" coefficient="-0.15299194" p_value="0.01688822" />
+    <Parameter name="lyrics_english" coefficient="-0.06943895" p_value="0.00056534" />
+    <Parameter name="auto_qualified" coefficient="0.12858593" p_value="0.00000720" />
+    <Parameter name="odds_rank_rel" coefficient="0.71475774" p_value="0.00000000" />
+    <Parameter name="has_odds" coefficient="-0.04575172" p_value="0.12125840" />
   </Parameters>
 </OlsSolution>

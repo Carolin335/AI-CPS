@@ -1,5 +1,5 @@
-﻿FROM busybox:latest
+FROM busybox:latest
 RUN mkdir -p /knowledgeBase
-COPY data/knowledgeBase/currentAiSolution.pkl /knowledgeBase/
+COPY data/knowledgeBase/currentAiSolution.keras /knowledgeBase/
 COPY data/knowledgeBase/currentOlsSolution.xml /knowledgeBase/
 COPY docker/esc_predictor/README_knowledgeBase.md /knowledgeBase/README.md

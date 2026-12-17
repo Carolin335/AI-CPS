@@ -7,11 +7,12 @@ Usage: python apply_solutions.py [sender|none] [ann|ols|both]
 import os
 import sys
 import xml.etree.ElementTree as ET
-import joblib
+
 import numpy as np
 import pandas as pd
 
-FEATURES = ["year", "running_final", "lyrics_length"]
+TARGET = "target_rel_place"
+META = ["contest_year", "country", "n_finalists", "place_final"]  # nur Beschreibung
 
 
 def resolve_paths(sender: str | None):
@@ -28,32 +29,45 @@ def resolve_paths(sender: str | None):
 
 
 def predict_from_ols_xml(xml_path: str, X_df: pd.DataFrame) -> np.ndarray:
-    tree = ET.parse(xml_path)
-    root = tree.getroot()
+    """Wendet die gespeicherten OLS-Koeffizienten an (Merkmale laut XML)."""
+    root = ET.parse(xml_path).getroot()
     params = {
         p.attrib["name"]: float(p.attrib["coefficient"])
         for p in root.findall("./Parameters/Parameter")
     }
-    preds = np.full(len(X_df), params["const"], dtype=float)
-    for feat in FEATURES:
-        preds += params[feat] * X_df[feat].values
+    preds = np.full(len(X_df), params.pop("const"), dtype=float)
+    for feat, coef in params.items():
+        preds += coef * X_df[feat].values
     return preds
+
+
+def to_rank(rel_place, n_finalists):
+    """Relative Platzierung (0 = Sieg, 1 = letzter Platz) in Platz 1..n umrechnen."""
+    return np.clip(1 + rel_place * (n_finalists - 1), 1, n_finalists)
 
 
 def apply_solutions(sender: str | None = None, mode: str = "both"):
     activation_dir, knowledge_dir = resolve_paths(sender)
 
     act_df = pd.read_csv(os.path.join(activation_dir, "activation_data.csv"))
-    X_act = act_df[FEATURES]
-    result_df = act_df.copy()
+    features = [c for c in act_df.columns if c not in META + [TARGET]]
+    X_act = act_df[features]
+    result_df = act_df[[c for c in META if c in act_df.columns]].copy()
 
     if mode in ("ann", "both"):
-        ann_model = joblib.load(os.path.join(knowledge_dir, "currentAiSolution.pkl"))
-        result_df["pred_place_ann"] = ann_model.predict(X_act.values)
+        # TensorFlow nur laden, wenn das ANN gebraucht wird (OLS-Lauf bleibt schnell)
+        os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+        import tensorflow as tf
+
+        ann_model = tf.keras.models.load_model(os.path.join(knowledge_dir, "currentAiSolution.keras"))
+        pred = ann_model.predict(X_act.values.astype("float32"), verbose=0).ravel()
+        result_df["pred_rel_place_ann"] = pred
+        result_df["pred_place_ann"] = to_rank(pred, act_df["n_finalists"]).round(1)
 
     if mode in ("ols", "both"):
-        ols_path = os.path.join(knowledge_dir, "currentOlsSolution.xml")
-        result_df["pred_place_ols"] = predict_from_ols_xml(ols_path, X_act)
+        pred = predict_from_ols_xml(os.path.join(knowledge_dir, "currentOlsSolution.xml"), X_act)
+        result_df["pred_rel_place_ols"] = pred
+        result_df["pred_place_ols"] = to_rank(pred, act_df["n_finalists"]).round(1)
 
     out_path = os.path.join(activation_dir, "prediction_results.csv")
     result_df.to_csv(out_path, index=False)
@@ -67,5 +81,3 @@ if __name__ == "__main__":
     sender_arg = sys.argv[1] if len(sys.argv) > 1 else None
     mode_arg = sys.argv[2].lower() if len(sys.argv) > 2 else "both"
     apply_solutions(sender_arg, mode_arg)
-
-    
