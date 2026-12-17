@@ -1,0 +1,33 @@
+{
+  "original_source": "https://eurovisionworld.com (via Spijkervet/eurovision-dataset)",
+  "scraped_at_utc": "2026-12-12T11:28:10+00:00",
+  "files": {
+    "contestants.csv": {
+      "source_url": "https://github.com/Spijkervet/eurovision-dataset/releases/download/2023/contestants.csv",
+      "sha256": "3b8cc72b81a63ea63788b711248b5f23544b6e3778d8a3a4e976309c69adedf7",
+      "rows": 1734,
+      "years": [
+        1956,
+        2023
+      ]
+    },
+    "votes.csv": {
+      "source_url": "https://github.com/Spijkervet/eurovision-dataset/releases/download/2023/votes.csv",
+      "sha256": "f699205c62756c51e14bc94166705fa2ea3c78cc27c940503e87e21ed532d8a8",
+      "rows": 51354,
+      "years": [
+        1957,
+        2023
+      ]
+    },
+    "betting_offices.csv": {
+      "source_url": "https://github.com/Spijkervet/eurovision-dataset/releases/download/2023/betting_offices.csv",
+      "sha256": "39dbc4e68beee163332fb3b9829331dc8fc2b672dc1b974ccb820682c37e3756",
+      "rows": 9453,
+      "years": [
+        2015,
+        2023
+      ]
+    }
+  }
+}
