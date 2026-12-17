@@ -1,0 +1,41 @@
+{
+  "min": {
+    "year": 1957.0,
+    "running_rel": 0.0,
+    "hist_place_5": 0.041666666666666664,
+    "friendship": 0.0,
+    "lyrics_english": 0.0,
+    "auto_qualified": 0.0,
+    "odds_rank_rel": 0.0,
+    "has_odds": 0.0
+  },
+  "max": {
+    "year": 2023.0,
+    "running_rel": 1.0,
+    "hist_place_5": 1.0,
+    "friendship": 0.5248208774250441,
+    "lyrics_english": 1.0,
+    "auto_qualified": 1.0,
+    "odds_rank_rel": 1.0,
+    "has_odds": 1.0
+  },
+  "friendship_fill_raw": 0.2190249433106576,
+  "iqr_bounds": {
+    "year": [
+      1931.5,
+      2055.5
+    ],
+    "running_rel": [
+      -0.5476190476190474,
+      1.5476190476190474
+    ],
+    "hist_place_5": [
+      -0.01800191815856772,
+      1.0104089940323955
+    ],
+    "friendship": [
+      -0.08157886947049356,
+      0.5303137813096254
+    ]
+  }
+}

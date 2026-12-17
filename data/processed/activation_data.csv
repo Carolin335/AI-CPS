@@ -1,2 +1,2 @@
-year,running_final,lyrics_length,place_final
-0.8059701492537313,0.4230769230769231,0.4628699050809604,0.9230769230769231
+contest_year,country,n_finalists,place_final,year,running_rel,hist_place_5,friendship,lyrics_english,auto_qualified,odds_rank_rel,has_odds,target_rel_place
+2011,Greece,25.0,7.0,0.8181818181818182,0.3333333333333333,0.21398865784499058,0.6997037905815163,1.0,0.0,0.5,0.0,0.25

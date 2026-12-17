@@ -1,2 +1,2 @@
-year,running_final,lyrics_length,place_final,pred_place_ann,pred_place_ols
-0.8059701492537313,0.4230769230769231,0.4628699050809604,0.9230769230769231,0.4568762461059116,0.49976142670791457
+contest_year,country,n_finalists,place_final,pred_rel_place_ann,pred_place_ann,pred_rel_place_ols,pred_place_ols
+2011,Greece,25.0,7.0,0.3505119,9.4,0.3809577581863177,10.1
